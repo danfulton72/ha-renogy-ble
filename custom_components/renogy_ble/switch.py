@@ -134,7 +134,7 @@ class RenogyLoadSwitch(PassiveBluetoothCoordinatorEntity, SwitchEntity):
     """Representation of a Renogy DC load switch."""
 
     # Narrows the description type; only assigned in __init__.
-    entity_description: RenogyBLESwitchDescription  # ty: ignore[invalid-mutable-override]
+    entity_description: RenogyBLESwitchDescription  # ty: ignore[incompatible-mutable-override]
     coordinator: RenogyActiveBluetoothCoordinator
     _attr_has_entity_name = True
 
@@ -226,7 +226,7 @@ class RenogyLoadSwitch(PassiveBluetoothCoordinatorEntity, SwitchEntity):
 
     @property
     # Home Assistant declares this as a writable cached attribute; read it live.
-    def is_on(self) -> bool | None:  # ty: ignore[invalid-property-type-override]
+    def is_on(self) -> bool | None:  # ty: ignore[incompatible-property-override]
         """Return True if the load is on."""
         value = self._get_load_status()
         if value is None:
@@ -270,7 +270,7 @@ class RenogyRegisterSwitch(SwitchEntity):
     """Writable RIV inverter switch backed by a Modbus register."""
 
     # Narrows the description type; only assigned in __init__.
-    entity_description: RenogyBLESwitchDescription  # ty: ignore[invalid-mutable-override]
+    entity_description: RenogyBLESwitchDescription  # ty: ignore[incompatible-mutable-override]
     _attr_has_entity_name = True
 
     def __init__(
@@ -298,7 +298,7 @@ class RenogyRegisterSwitch(SwitchEntity):
 
     @property
     # Home Assistant declares this as a writable cached attribute; read it live.
-    def available(self) -> bool:  # ty: ignore[invalid-property-type-override]
+    def available(self) -> bool:  # ty: ignore[incompatible-property-override]
         """Return whether the inverter switch is available."""
         return is_entity_available(self.coordinator, self._device)
 
@@ -316,7 +316,7 @@ class RenogyRegisterSwitch(SwitchEntity):
 
     @property
     # Home Assistant declares this as a writable cached attribute; read it live.
-    def is_on(self) -> bool | None:  # ty: ignore[invalid-property-type-override]
+    def is_on(self) -> bool | None:  # ty: ignore[incompatible-property-override]
         """Return the inverter switch state read back from the device."""
         if self._attr_is_on is not None:
             return self._attr_is_on

@@ -143,7 +143,7 @@ class RenogyHubBatterySensor(PassiveBluetoothCoordinatorEntity, SensorEntity):
 
     @property
     # Home Assistant declares this as a writable cached attribute; read it live.
-    def device_info(self) -> DeviceInfo:  # ty: ignore[invalid-property-type-override]
+    def device_info(self) -> DeviceInfo:  # ty: ignore[incompatible-property-override]
         """Return device info linked to the registered Communication Hub."""
         via_device_id = async_get_device_id_by_identifier(
             self.hass,
@@ -181,7 +181,7 @@ class RenogyHubBatterySensor(PassiveBluetoothCoordinatorEntity, SensorEntity):
 
     @property
     # Home Assistant declares this as a writable cached attribute; read it live.
-    def native_value(self) -> float | None:  # ty: ignore[invalid-property-type-override]
+    def native_value(self) -> float | None:  # ty: ignore[incompatible-property-override]
         """Return this sensor's validated value from the Hub cache."""
         battery = self._battery
         if battery is None:
@@ -194,6 +194,6 @@ class RenogyHubBatterySensor(PassiveBluetoothCoordinatorEntity, SensorEntity):
 
     @property
     # Home Assistant declares this as a writable cached attribute; read it live.
-    def extra_state_attributes(self) -> dict[str, str]:  # ty: ignore[invalid-property-type-override]
+    def extra_state_attributes(self) -> dict[str, str]:  # ty: ignore[incompatible-property-override]
         """Expose the validated Modbus slave ID for diagnostics."""
         return {"slave_id": f"0x{self._slave_id:02X}"}

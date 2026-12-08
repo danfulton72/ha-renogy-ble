@@ -169,12 +169,12 @@ class RenogyBatteryTypeSelect(SelectEntity):
 
     @property
     # Home Assistant declares this as a writable cached attribute; read it live.
-    def available(self) -> bool:  # ty: ignore[invalid-property-type-override]
+    def available(self) -> bool:  # ty: ignore[incompatible-property-override]
         return is_entity_available(self.coordinator, self._device)
 
     @property
     # Home Assistant declares this as a writable cached attribute; read it live.
-    def current_option(self) -> str | None:  # ty: ignore[invalid-property-type-override]
+    def current_option(self) -> str | None:  # ty: ignore[incompatible-property-override]
         if self._attr_current_option is not None:
             return self._attr_current_option
 
@@ -280,12 +280,12 @@ class RenogyMaxCurrentSelect(SelectEntity):
 
     @property
     # Home Assistant declares this as a writable cached attribute; read it live.
-    def available(self) -> bool:  # ty: ignore[invalid-property-type-override]
+    def available(self) -> bool:  # ty: ignore[incompatible-property-override]
         return is_entity_available(self.coordinator, self._device)
 
     @property
     # Home Assistant declares this as a writable cached attribute; read it live.
-    def current_option(self) -> str | None:  # ty: ignore[invalid-property-type-override]
+    def current_option(self) -> str | None:  # ty: ignore[incompatible-property-override]
         if self._attr_current_option is not None:
             return self._attr_current_option
         data = None
@@ -362,12 +362,12 @@ class RenogyOutputPrioritySelect(SelectEntity):
 
     @property
     # Home Assistant declares this as a writable cached attribute; read it live.
-    def available(self) -> bool:  # ty: ignore[invalid-property-type-override]
+    def available(self) -> bool:  # ty: ignore[incompatible-property-override]
         return is_entity_available(self.coordinator, self._device)
 
     @property
     # Home Assistant declares this as a writable cached attribute; read it live.
-    def current_option(self) -> str | None:  # ty: ignore[invalid-property-type-override]
+    def current_option(self) -> str | None:  # ty: ignore[incompatible-property-override]
         if self._attr_current_option is not None:
             return self._attr_current_option
         data = None
