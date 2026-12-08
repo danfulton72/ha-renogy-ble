@@ -1067,7 +1067,7 @@ class RenogyBLESensor(PassiveBluetoothCoordinatorEntity, RestoreEntity, SensorEn
     """Representation of a Renogy BLE sensor."""
 
     # Narrows the description type; only assigned in __init__.
-    entity_description: RenogyBLESensorDescription  # ty: ignore[invalid-mutable-override]
+    entity_description: RenogyBLESensorDescription  # ty: ignore[incompatible-mutable-override]
     coordinator: RenogyActiveBluetoothCoordinator
     # Compose the friendly name from the device name so UI device renames
     # cascade to every entity (HA modern naming model).
@@ -1219,7 +1219,7 @@ class RenogyBLESensor(PassiveBluetoothCoordinatorEntity, RestoreEntity, SensorEn
 
     @property
     # Home Assistant declares this as a writable cached attribute; read it live.
-    def native_value(self) -> Any:  # ty: ignore[invalid-property-type-override]
+    def native_value(self) -> Any:  # ty: ignore[incompatible-property-override]
         """Return the sensor's value."""
         # Use cached value if available
         if self._attr_native_value is not None:
@@ -1346,7 +1346,7 @@ class RenogyBLESensor(PassiveBluetoothCoordinatorEntity, RestoreEntity, SensorEn
 
     @property
     # Home Assistant declares this as a writable cached attribute; read it live.
-    def extra_state_attributes(self) -> Dict[str, Any]:  # ty: ignore[invalid-property-type-override]
+    def extra_state_attributes(self) -> Dict[str, Any]:  # ty: ignore[incompatible-property-override]
         """Return additional state attributes."""
         attrs = {}
         if self._last_updated:

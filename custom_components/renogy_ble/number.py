@@ -364,7 +364,7 @@ class RenogyNumberEntity(NumberEntity):
     """Representation of a Renogy BLE number entity."""
 
     # Narrows the description type; only assigned in __init__.
-    entity_description: RenogyNumberEntityDescription  # ty: ignore[invalid-mutable-override]
+    entity_description: RenogyNumberEntityDescription  # ty: ignore[incompatible-mutable-override]
     _attr_has_entity_name = True
 
     def __init__(
@@ -406,12 +406,12 @@ class RenogyNumberEntity(NumberEntity):
 
     @property
     # Home Assistant declares this as a writable cached attribute; read it live.
-    def available(self) -> bool:  # ty: ignore[invalid-property-type-override]
+    def available(self) -> bool:  # ty: ignore[incompatible-property-override]
         return is_entity_available(self.coordinator, self._device)
 
     @property
     # Home Assistant declares this as a writable cached attribute; read it live.
-    def native_value(self) -> float | None:  # ty: ignore[invalid-property-type-override]
+    def native_value(self) -> float | None:  # ty: ignore[incompatible-property-override]
         if self._attr_native_value is not None:
             return self._attr_native_value
         data = None
