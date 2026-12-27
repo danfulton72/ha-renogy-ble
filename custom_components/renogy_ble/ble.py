@@ -8,7 +8,7 @@ import logging
 import time
 import traceback
 from collections.abc import Awaitable, Callable
-from datetime import datetime, timedelta
+from datetime import UTC, datetime, timedelta
 from types import ModuleType
 from typing import Any, cast
 
@@ -59,6 +59,7 @@ from .device_name import (
     detect_device_type_from_model,
     has_real_device_name,
 )
+from .energy import AC_INPUT_FIELDS, InverterEnergyMeter
 
 # Check if write_register is available in the library.
 try:
@@ -235,6 +236,7 @@ class RenogyActiveBluetoothCoordinator(
         self.device_type = device_type
         self.last_poll_time: datetime | None = None
         self.device_data_callback = device_data_callback
+        self.input_energy: InverterEnergyMeter | None = None
         self.logger.debug(
             "Initialized coordinator for %s as %s with %ss interval "
             "(%s shunt mode, %s non-shunt mode)",
@@ -438,6 +440,8 @@ class RenogyActiveBluetoothCoordinator(
         self, success: bool, error: Exception | None = None
     ) -> None:
         """Apply one poll result while honoring the device failure threshold."""
+        if not success and self.input_energy is not None:
+            self.input_energy.invalidate()
         if self.device is None:
             self.last_update_success = success
             return
@@ -652,6 +656,12 @@ class RenogyActiveBluetoothCoordinator(
             return False
         return bool(self.device.is_available)
 
+    async def async_setup_input_energy(self, entry_id: str) -> None:
+        """Restore the inverter's energy meter before starting scheduled polls."""
+        self.input_energy = await InverterEnergyMeter.async_setup(
+            self.hass, entry_id, self.scan_interval, self.async_update_listeners
+        )
+
     def async_stop(self) -> None:
         """Stop polling."""
         if self._unsub_refresh:
@@ -671,6 +681,10 @@ class RenogyActiveBluetoothCoordinator(
     async def async_shutdown(self) -> None:
         """Stop polling and fully release BLE sessions before reload."""
         self.async_stop()
+
+        if self.input_energy is not None:
+            meter, self.input_energy = self.input_energy, None
+            await meter.async_close()
 
         shunt_task = self._shunt_listener_task
         if shunt_task is not None:
@@ -1365,7 +1379,26 @@ class RenogyActiveBluetoothCoordinator(
                 try:
                     async with asyncio.timeout(poll_timeout):
                         try:
-                            read_result = await self._ble_client.read_device(device)
+                            # The library merges inverter register responses into
+                            # cached data even on partial success. Temporarily
+                            # remove the input fields so only newly read values
+                            # can feed the energy meter.
+                            meter = self.input_energy
+                            previous_input = {}
+                            if meter is not None:
+                                previous_input = {
+                                    key: device.parsed_data.pop(key)
+                                    for key in AC_INPUT_FIELDS
+                                    if key in device.parsed_data
+                                }
+                            try:
+                                read_result = await self._ble_client.read_device(device)
+                                if meter is not None and read_result.success:
+                                    meter.record(device.parsed_data, datetime.now(UTC))
+                            finally:
+                                # Preserve the existing sensor cache semantics.
+                                for key, value in previous_input.items():
+                                    device.parsed_data.setdefault(key, value)
                         except BleakError as err:
                             success = False
                             error = err

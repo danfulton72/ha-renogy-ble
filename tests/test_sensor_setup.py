@@ -875,3 +875,48 @@ def test_inverter_sensors_cover_rego_fields() -> None:
         "charging_power",
         "charging_status",
     } <= keys
+
+
+def test_inverter_input_energy_entities() -> None:
+    """Expose estimated input power and three kWh counters per inverter."""
+    module = _load_sensor_module()
+    coordinator = MagicMock()
+    coordinator.address = "AA:BB:CC:DD:EE:FF"
+    coordinator.device = None
+    coordinator.data = {"ac_input_current": 5, "ac_input_voltage": 200}
+    coordinator.input_energy.accumulator.value.side_effect = {
+        module.AC_INPUT_POWER: 1000,
+        module.AC_INPUT_ENERGY_TOTAL: 10.1234,
+        module.AC_INPUT_ENERGY_DAILY: 1.2,
+        module.AC_INPUT_ENERGY_MONTHLY: 5.6,
+    }.get
+    entities = module.create_entities_helper(
+        coordinator, None, module.DeviceType.INVERTER.value
+    )
+    by_key = {entity.entity_description.key: entity for entity in entities}
+    for key in module.AC_INPUT_ENERGY_KEYS:
+        entity = by_key[key]
+        assert entity._attr_unique_id == f"{coordinator.address}_{key}"
+        assert entity.available
+        assert entity.extra_state_attributes["estimated"] is True
+        assert entity.extra_state_attributes["power_factor_assumed"] == 1.0
+        if key == module.AC_INPUT_POWER:
+            assert entity.native_value == 1000
+            assert entity.entity_description.native_unit_of_measurement == "W"
+        else:
+            assert entity.entity_description.native_unit_of_measurement == "kWh"
+            assert (
+                entity.entity_description.device_class
+                == module.SensorDeviceClass.ENERGY
+            )
+            assert (
+                entity.entity_description.state_class
+                == module.SensorStateClass.TOTAL_INCREASING
+            )
+    assert by_key[module.AC_INPUT_ENERGY_TOTAL].native_value == 10.1234
+    other_entities = module.create_entities_helper(
+        coordinator, None, module.DeviceType.CONTROLLER.value
+    )
+    assert not set(module.AC_INPUT_ENERGY_KEYS) & {
+        entity.entity_description.key for entity in other_entities
+    }

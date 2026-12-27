@@ -28,6 +28,7 @@ def _load_init_module_with_hub_stub() -> tuple[Any, Any, Any]:
 
         def __init__(self, *args: Any, **kwargs: Any) -> None:
             type(self).last_init = kwargs
+            self.async_setup_input_energy = AsyncMock()
 
         def async_start(self):
             """Return an unload callback."""
@@ -112,6 +113,9 @@ def test_communication_hub_option_enables_hub_coordinator() -> None:
         == module.DEFAULT_UNAVAILABLE_RETRY_INTERVAL
     )
     assert base_class.last_init is None
+    hass.data[module.DOMAIN][entry.entry_id][
+        "coordinator"
+    ].async_setup_input_energy.assert_awaited_once_with(entry.entry_id)
     assert isinstance(
         hass.data[module.DOMAIN][entry.entry_id]["coordinator"],
         hub_class,
@@ -136,6 +140,9 @@ def test_disabled_hub_keeps_existing_base_coordinator() -> None:
     assert result is True
     assert base_class.last_init is not None
     assert hub_class.last_init is None
+    hass.data[module.DOMAIN][entry.entry_id][
+        "coordinator"
+    ].async_setup_input_energy.assert_awaited_once_with(entry.entry_id)
     assert isinstance(
         hass.data[module.DOMAIN][entry.entry_id]["coordinator"],
         base_class,

@@ -1755,3 +1755,57 @@ def test_partial_poll_keeps_model_on_device_and_coordinator() -> None:
     assert coordinator.data["model"] == "RNG-CTRL-RVR40"
     assert coordinator.device.parsed_data["model"] == "RNG-CTRL-RVR40"
     assert coordinator.data["pv_power"] == 25
+
+
+def test_inverter_energy_uses_only_fresh_input_fields() -> None:
+    """Partial inverter reads must not integrate cached input measurements."""
+    module = _load_ble_module()
+    coordinator = module.RenogyActiveBluetoothCoordinator(
+        hass=MagicMock(),
+        logger=MagicMock(),
+        address="AA:BB:CC:DD:EE:FF",
+        scan_interval=60,
+        device_type="inverter",
+    )
+    service_info = module.BluetoothServiceInfoBleak(
+        address=coordinator.address, name="RNGRIU123", rssi=-60
+    )
+    device = coordinator._update_device_from_service_info(service_info)
+    device.parsed_data = {"ac_input_voltage": 230, "ac_input_current": 4}
+    coordinator.async_read_riv_control_state = AsyncMock()
+    meter = MagicMock()
+    coordinator.input_energy = meter
+    observed = []
+
+    async def read_partial(dev):
+        # The dependency may report success for a non-input register.
+        assert "ac_input_voltage" not in dev.parsed_data
+        assert "ac_input_current" not in dev.parsed_data
+        dev.parsed_data["battery_voltage"] = 12.8
+        return MagicMock(success=True, error=None)
+
+    def capture(data, _now):
+        observed.append(dict(data))
+
+    meter.record.side_effect = capture
+    coordinator._ble_client.read_device = AsyncMock(side_effect=read_partial)
+    assert asyncio.run(coordinator._read_device_data(None))
+    assert observed == [{"battery_voltage": 12.8}]
+    assert device.parsed_data["ac_input_voltage"] == 230
+    assert device.parsed_data["ac_input_current"] == 4
+
+    async def read_full(dev):
+        dev.parsed_data.update(ac_input_voltage=240, ac_input_current=3)
+        return MagicMock(success=True, error=None)
+
+    coordinator._ble_client.read_device = AsyncMock(side_effect=read_full)
+    assert asyncio.run(coordinator._read_device_data(None))
+    assert observed[-1]["ac_input_voltage"] == 240
+    assert observed[-1]["ac_input_current"] == 3
+
+    coordinator._ble_client.read_device = AsyncMock(
+        return_value=MagicMock(success=False, error=RuntimeError("no data"))
+    )
+    assert not asyncio.run(coordinator._read_device_data(None))
+    meter.invalidate.assert_called_once()
+    assert len(observed) == 2
