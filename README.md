@@ -77,6 +77,23 @@ The integration is configured through the Home Assistant UI. Device options incl
 
 Depending on the device, Renogy BLE exposes battery voltage/current/power/temperature/state of charge, solar PV metrics, load telemetry, inverter AC metrics, controller information, Smart Shunt metrics, energy statistics, DC load switching, and supported DCC configuration entities.
 
+### Inverter AC input energy
+
+Inverters that report AC input voltage and current also expose estimated AC input
+power (W), cumulative AC input energy (kWh), daily AC input energy (kWh), and
+monthly AC input energy (kWh). The daily and monthly meters reset at local
+midnight and the first day of each calendar month, using Home Assistant's
+configured time zone. Counters persist across restarts and integration reloads.
+
+The inverter does not provide input active power or power factor, so power is
+estimated as voltage × current with an assumed power factor of 1.0. Energy is
+integrated from consecutive valid readings using the previous sample's power.
+These are estimates, not billing-grade measurements; actual energy can be lower
+when the power factor is below 1. No energy is inferred across failed or missing
+readings, restarts, or gaps exceeding twice the polling interval plus five
+seconds. The total sensor can be used in the Home Assistant Energy dashboard.
+The meters begin counting when the feature is installed, not retroactively.
+
 > **Caution:** Write operations can change charger or load behavior. Verify values and electrical protection before relying on control features.
 
 ## Troubleshooting

@@ -149,6 +149,9 @@ async def async_setup_entry(hass: HomeAssistant, entry: ConfigEntry) -> bool:
                 err,
             )
 
+    if getattr(coordinator, "device_type", device_type) == DeviceType.INVERTER.value:
+        await coordinator.async_setup_input_energy(entry.entry_id)
+
     LOGGER.info("Starting coordinator for Renogy BLE device %s", device_address)
     try:
         stop_func = coordinator.async_start()

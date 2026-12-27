@@ -40,6 +40,14 @@ from .const import (
     LOGGER,
     DeviceType,
 )
+from .energy import (
+    AC_INPUT_ENERGY_DAILY,
+    AC_INPUT_ENERGY_KEYS,
+    AC_INPUT_ENERGY_MONTHLY,
+    AC_INPUT_ENERGY_TOTAL,
+    AC_INPUT_POWER,
+    POWER_FACTOR,
+)
 from .hub_sensor import setup_hub_battery_sensors
 
 # Registry of sensor keys
@@ -801,6 +809,38 @@ INVERTER_SENSORS: tuple[RenogyBLESensorDescription, ...] = (
         suggested_display_precision=2,
     ),
     RenogyBLESensorDescription(
+        key=AC_INPUT_POWER,
+        name="AC Input Power (Estimated)",
+        native_unit_of_measurement=UnitOfPower.WATT,
+        device_class=SensorDeviceClass.POWER,
+        state_class=SensorStateClass.MEASUREMENT,
+        suggested_display_precision=0,
+    ),
+    RenogyBLESensorDescription(
+        key=AC_INPUT_ENERGY_TOTAL,
+        name="AC Input Energy Total",
+        native_unit_of_measurement=UnitOfEnergy.KILO_WATT_HOUR,
+        device_class=SensorDeviceClass.ENERGY,
+        state_class=SensorStateClass.TOTAL_INCREASING,
+        suggested_display_precision=3,
+    ),
+    RenogyBLESensorDescription(
+        key=AC_INPUT_ENERGY_DAILY,
+        name="AC Input Energy Daily",
+        native_unit_of_measurement=UnitOfEnergy.KILO_WATT_HOUR,
+        device_class=SensorDeviceClass.ENERGY,
+        state_class=SensorStateClass.TOTAL_INCREASING,
+        suggested_display_precision=3,
+    ),
+    RenogyBLESensorDescription(
+        key=AC_INPUT_ENERGY_MONTHLY,
+        name="AC Input Energy Monthly",
+        native_unit_of_measurement=UnitOfEnergy.KILO_WATT_HOUR,
+        device_class=SensorDeviceClass.ENERGY,
+        state_class=SensorStateClass.TOTAL_INCREASING,
+        suggested_display_precision=3,
+    ),
+    RenogyBLESensorDescription(
         key=KEY_BATTERY_PERCENTAGE,
         name="Battery Percentage",
         native_unit_of_measurement=PERCENTAGE,
@@ -1006,7 +1046,12 @@ async def async_setup_entry(
     coordinator = renogy_data["coordinator"]
 
     # Get device type from config
-    device_type = config_entry.data.get(CONF_DEVICE_TYPE, DEFAULT_DEVICE_TYPE)
+    configured_device_type = config_entry.data.get(
+        CONF_DEVICE_TYPE, DEFAULT_DEVICE_TYPE
+    )
+    device_type = getattr(coordinator, "device_type", configured_device_type)
+    if not isinstance(device_type, str):
+        device_type = configured_device_type
     LOGGER.debug("Setting up sensors for device type: %s", device_type)
 
     # Create entities with the best name currently available.
@@ -1215,12 +1260,28 @@ class RenogyBLESensor(PassiveBluetoothCoordinatorEntity, RestoreEntity, SensorEn
     @property
     def available(self) -> bool:
         """Return if the sensor is available."""
+        if self.entity_description.key in AC_INPUT_ENERGY_KEYS:
+            meter = self.coordinator.input_energy
+            return (
+                meter is not None
+                and meter.accumulator.value(self.entity_description.key) is not None
+                and (
+                    self.entity_description.key != AC_INPUT_POWER
+                    or is_entity_available(self.coordinator, self._device)
+                )
+            )
         return is_entity_available(self.coordinator, self._device)
 
     @property
     # Home Assistant declares this as a writable cached attribute; read it live.
     def native_value(self) -> Any:  # ty: ignore[incompatible-property-override]
         """Return the sensor's value."""
+        if self.entity_description.key in AC_INPUT_ENERGY_KEYS:
+            meter = self.coordinator.input_energy
+            if meter is None:
+                return None
+            return meter.accumulator.value(self.entity_description.key)
+
         # Use cached value if available
         if self._attr_native_value is not None:
             return self._attr_native_value
@@ -1349,6 +1410,9 @@ class RenogyBLESensor(PassiveBluetoothCoordinatorEntity, RestoreEntity, SensorEn
     def extra_state_attributes(self) -> Dict[str, Any]:  # ty: ignore[incompatible-property-override]
         """Return additional state attributes."""
         attrs = {}
+        if self.entity_description.key in AC_INPUT_ENERGY_KEYS:
+            attrs["estimated"] = True
+            attrs["power_factor_assumed"] = POWER_FACTOR
         if self._last_updated:
             attrs["last_updated"] = self._last_updated.isoformat()
 

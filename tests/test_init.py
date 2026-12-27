@@ -69,6 +69,7 @@ def _install_module_stubs(*, install_ble: bool = True) -> type | None:
 
         def __init__(self, *args: Any, **kwargs: Any) -> None:
             type(self).last_init = kwargs
+            self.async_setup_input_energy = AsyncMock()
 
         def async_start(self):
             """Return an unload callback."""
